@@ -22,6 +22,8 @@ interface Words {
   times: string;
   sqrt: string;
   arrow: string;
+  /** a → b → c */
+  chain3: (a: string, b: string, c: string) => string;
   transpose: string;
   qk: string;
   model: string;
@@ -47,6 +49,7 @@ const W: Record<Lang, Words> = {
     times: ' times ',
     sqrt: ' square root of ',
     arrow: ' to ',
+    chain3: (a, b, c) => `${a} to ${b} to ${c}`,
     transpose: ' transpose ',
     qk: ' q dot k transpose ',
     model: 'Kun 2.5, 0.5 B',
@@ -58,7 +61,7 @@ const W: Record<Lang, Words> = {
     power: (n) => `的${n}次方`,
     range: '到',
     fraction: (a, b) => `${b}分之${a}`,
-    shape: (a, b) => `${a}行${b}列`,
+    shape: (a, b) => `${a}乘${b}`,
     plus: ' 加 ',
     or: '或',
     divided: ' 除以 ',
@@ -70,9 +73,10 @@ const W: Record<Lang, Words> = {
     times: ' 乘 ',
     sqrt: '根号',
     arrow: '到',
+    chain3: (a, b, c) => `${a}到${b}再到${c}`,
     transpose: ' 转置 ',
     qk: ' q 点乘 k 的转置 ',
-    model: '坤 2.5 0.5 B',
+    model: '困 2.5 0.5 B',
   },
   ja: {
     minus: 'マイナス',
@@ -81,7 +85,7 @@ const W: Record<Lang, Words> = {
     power: (n) => `の${n}乗`,
     range: 'から',
     fraction: (a, b) => `${b}分の${a}`,
-    shape: (a, b) => `${a}行${b}列`,
+    shape: (a, b) => `${a}かける${b}`,
     plus: ' たす ',
     or: '・',
     divided: ' 割る ',
@@ -92,7 +96,8 @@ const W: Record<Lang, Words> = {
     by: 'かける',
     times: ' かける ',
     sqrt: 'ルート',
-    arrow: '、',
+    arrow: 'から',
+    chain3: (a, b, c) => `${a}から${b}、そして${c}`,
     transpose: ' 転置 ',
     qk: ' q と k 転置の内積 ',
     model: 'クン 2.5 0.5 B',
@@ -100,7 +105,8 @@ const W: Record<Lang, Words> = {
 };
 
 /** How "Qwen" is pronounced ("Kun"), written so each language's voice says it that way. */
-const QWEN_SAYS: Record<Lang, string> = { en: 'Kun', zh: '坤', ja: 'クン' };
+// Chinese uses 困 (kùn, fourth tone).
+const QWEN_SAYS: Record<Lang, string> = { en: 'Kun', zh: '困', ja: 'クン' };
 
 const CN_DIGITS = '零一二三四五六七八九';
 const CN_SMALL = ['', '十', '百', '千'];
@@ -191,6 +197,7 @@ export function speakable(text: string, lang: Lang): string {
   s = s.replace(/([^\s\d/])\/([^\s\d/])/gu, `$1${w.or}$2`);
   s = s.replace(/ᵀ/g, w.transpose).replace(/√/g, w.sqrt);
   s = s.replace(/≈/g, w.approx).replace(/\s=\s/g, w.equals);
+  s = s.replace(/([^\s→]+)\s*→\s*([^\s→]+)\s*→\s*([^\s→。，、；;,.]+)/g, (_, a: string, b: string, c: string) => w.chain3(a, b, c));
   s = s.replace(/→/g, w.arrow).replace(/×/g, w.by).replace(/\s@\s/g, w.times);
   s = s.replace(/(\d)\s?ms\b/g, `$1${w.ms}`);
   s = numbersFor(s, lang);
