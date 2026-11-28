@@ -60,6 +60,21 @@ export default function App() {
   const [labRuns, setLabRuns] = useState<Partial<Record<Backend, QwenTrace>>>({});
   const [labBank, setLabBank] = useState<[QwenTrace, QwenTrace] | undefined>();
   const [labBusy, setLabBusy] = useState(false);
+  const [welcome, setWelcome] = useState(() => {
+    try {
+      return localStorage.getItem('tdeck.welcomed') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const closeWelcome = () => {
+    setWelcome(false);
+    try {
+      localStorage.setItem('tdeck.welcomed', '1');
+    } catch {
+      /* storage blocked */
+    }
+  };
   const lastLabScene = useRef<SceneSpec | null>(null);
 
   const d = useMemo(() => resolveDict(lang), [lang]);
@@ -274,7 +289,9 @@ export default function App() {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         setPlaying(false);
-        goStage(curStage + 1);
+        // Past the last stage of an unsolved mission, → opens the challenge.
+        if (!isLab && curStage === nStages - 1 && !solvedNow) openChallenge();
+        else goStage(curStage + 1);
       } else if (e.key === ' ') {
         e.preventDefault();
         setPlaying((v) => !v);
@@ -289,7 +306,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [challengeOpen, curStage, goStage, openChallenge, speech.speakingId, captionId, speak, stopSpeech]);
+  }, [challengeOpen, curStage, nStages, isLab, solvedNow, goStage, openChallenge, speech.speakingId, captionId, speak, stopSpeech]);
 
   const onPick = (choice: number) => {
     setProgress((p) => {
@@ -373,8 +390,10 @@ export default function App() {
         </div>
 
         <section className="order-1 flex min-h-0 min-w-0 flex-col gap-3 lg:order-none">
-          <div className="glass relative h-[58vh] min-h-[340px] overflow-hidden rounded-lg lg:h-auto lg:flex-1">
-            <Viewport spec={activeScene} />
+          <div className="glass relative flex flex-col overflow-hidden rounded-lg sm:h-[58vh] sm:min-h-[340px] lg:h-auto lg:flex-1">
+            {/* On phones the caption sits below the 3D view instead of covering its labels. */}
+            <div className="relative h-[46vh] min-h-[300px] sm:absolute sm:inset-0 sm:h-auto sm:min-h-0">
+            <Viewport spec={activeScene} resetLabel={d.ui.resetView} />
 
             <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
               <span className="num rounded border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[12px] tracking-widest text-amber-200">
@@ -414,7 +433,9 @@ export default function App() {
               </div>
             )}
 
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-start gap-2 sm:flex-row sm:items-end">
+            </div>
+
+            <div className="relative flex flex-col items-start gap-2 px-3 pb-3 sm:pointer-events-none sm:absolute sm:inset-x-3 sm:bottom-3 sm:flex-row sm:items-end sm:p-0">
               <div className="glass flex max-w-2xl items-start gap-2.5 rounded-md px-3 py-2" aria-live="polite">
                 <div className="min-w-0 flex-1">
                   <div className="hud-label mb-0.5">
@@ -478,6 +499,55 @@ export default function App() {
           </a>
         </p>
       </footer>
+
+      {welcome && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" onClick={closeWelcome}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="welcome-title"
+            onClick={(e) => e.stopPropagation()}
+            className="glass w-full max-w-md rounded-xl p-5"
+          >
+            <div className="hud-label mb-1">{d.ui.brand}</div>
+            <h2 id="welcome-title" className="mb-3 text-[18px] font-semibold text-slate-100">
+              {d.ui.welcomeTitle}
+            </h2>
+            <ol className="mb-4 space-y-2.5">
+              {[d.ui.welcome1, d.ui.welcome2, d.ui.welcome3].map((t, i) => (
+                <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-slate-200">
+                  <span
+                    className={`num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[12px] ${
+                      i === 0 ? 'border-sky-400/60 text-sky-300' : i === 1 ? 'border-amber-400/60 text-amber-300' : 'border-emerald-400/60 text-emerald-300'
+                    }`}
+                  >
+                    {i + 1}
+                  </span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="flex items-center justify-between gap-2">
+              <div role="group" aria-label={d.ui.language} className="flex overflow-hidden rounded-md border border-sky-400/20">
+                {(['en', 'zh', 'ja'] as Lang[]).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    aria-pressed={lang === l}
+                    onClick={() => setLang(l)}
+                    className={`px-2.5 py-1 text-[12px] ${lang === l ? 'bg-sky-500/25 text-sky-100' : 'text-slate-400 hover:bg-slate-800/70'}`}
+                  >
+                    {l === 'en' ? 'EN' : l === 'zh' ? '中文' : '日本語'}
+                  </button>
+                ))}
+              </div>
+              <button type="button" autoFocus className="btn border-amber-400 bg-amber-400 px-5 font-semibold text-slate-950 hover:bg-amber-300" onClick={closeWelcome}>
+                {d.ui.start}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {challengeOpen && (
         <ChallengeModal

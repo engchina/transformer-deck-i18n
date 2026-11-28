@@ -21,6 +21,9 @@ interface Props {
 export function TransportBar({
   d, stage, stages, playing, onPrev, onNext, onPlay, onStage, onChallenge, solved, narrate, narrateAvailable, onNarrate, showChallenge = true,
 }: Props) {
+  const last = stage === stages - 1;
+  // On the last stage of an unsolved mission, "next" leads into the challenge.
+  const ctaNext = last && showChallenge && !solved;
   return (
     <footer className="glass flex flex-wrap items-center gap-3 rounded-lg px-3 py-2">
       <div className="flex items-center gap-1.5">
@@ -32,16 +35,16 @@ export function TransportBar({
         </button>
         <button
           type="button"
-          className="btn"
-          onClick={onNext}
-          disabled={stage === stages - 1}
-          aria-label={d.ui.next}
-          title={d.ui.next}
+          className={`btn ${ctaNext ? 'border-amber-400/60 text-amber-200' : ''}`}
+          onClick={ctaNext ? onChallenge : onNext}
+          disabled={last && !ctaNext}
+          aria-label={ctaNext ? d.ui.ctaChallenge : d.ui.next}
+          title={ctaNext ? d.ui.ctaChallenge : d.ui.next}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
         <span className="hud-label hidden sm:inline">{d.ui.stage}</span>
         <span className="num text-xs text-slate-300">
           {stage + 1}/{stages}
@@ -77,13 +80,18 @@ export function TransportBar({
         <button
           type="button"
           onClick={onChallenge}
+          title={ctaNext ? d.ui.ctaChallenge : undefined}
           className={`btn ${narrateAvailable ? '' : 'ml-auto'} border-amber-400/40 px-4 font-semibold tracking-wide ${
-            solved ? 'text-emerald-300' : 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
+            solved
+              ? 'text-emerald-300'
+              : ctaNext
+                ? 'cta-pulse border-amber-400 bg-amber-400 text-slate-950 hover:bg-amber-300'
+                : 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
           }`}
         >
           <Swords className="h-4 w-4" aria-hidden />
-          {d.ui.challenge}
-          <kbd className="num hidden rounded border border-slate-600 px-1 text-[11.5px] text-slate-400 sm:inline">C</kbd>
+          {ctaNext ? <span>{d.ui.ctaChallenge}</span> : d.ui.challenge}
+          <kbd className={`num hidden rounded border px-1 text-[11.5px] sm:inline ${ctaNext ? 'border-slate-950/40 text-slate-900' : 'border-slate-600 text-slate-400'}`}>C</kbd>
         </button>
       )}
     </footer>

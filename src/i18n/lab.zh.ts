@@ -51,8 +51,8 @@ export const labZh: Partial<LabText> = {
   cmpTitle: '最高 logits：GPU 与 CPU',
   stages: [
     { title: '真实的 token', caption: '“{prompt}” 变成 {n} 个 token：{ids}。这是 Qwen 自己的分词器，共 {vocab} 个条目。' },
-    { title: '逐层观察残差流', caption: '第 {L}/{NL} 层之后，隐藏状态是 {T} × {d}。数值的典型大小（RMS）：{rms}。拖动“层”滑块可在各层之间移动。' },
-    { title: '注意力头', caption: '第 {L} 层，第 {H}/{heads} 个头，与另外 {share} 个头共享第 {kv} 个 k/v 头。“{last}” 把 {w} 的注意力放在 “{top}” 上。' },
+    { title: '逐层观察残差流', caption: '第 {L} 层（共 {NL} 层）之后，隐藏状态是 {T} × {d}。数值的典型大小（RMS）：{rms}。拖动“层”滑块可在各层之间移动。' },
+    { title: '注意力头', caption: '第 {L} 层，第 {H} 个头（共 {heads} 个），与另外 {share} 个头共享第 {kv} 个 k/v 头。“{last}” 把 {w} 的注意力放在 “{top}” 上。' },
     { title: '残差流如何增长', caption: '从查表到第 {NL} 层，每个 token 向量的 RMS。最大的是 “{maxTok}”，在第 {maxLayer} 层后达到 {maxVal}。其他 token 最终在 {lo} 到 {hi} 之间。' },
     { title: '逐行计算的 FFN', caption: '最后一行单独过 FFN 与在批量中计算相比：第 1 层最大差值 {d0}，第 {NL} 层 {d24}。其他 token 不参与。' },
     { title: '下一个 token', caption: '在 “{prompt}” 之后，排第一的 token 是 “{top}”，T = {T} 时概率 {p}。{ref}' },

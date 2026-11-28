@@ -3,6 +3,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/types';
+import { chunks, speakable } from './speakable';
+
+export { speakable } from './speakable';
 
 export const LOCALE: Record<Lang, string> = { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' };
 
@@ -34,57 +37,6 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSyn
     return s;
   };
   return [...pool].sort((a, b) => score(b) - score(a))[0];
-}
-
-/** Turn symbols and notation into words the speech engine can read. */
-export function speakable(text: string, lang: Lang): string {
-  const R: Record<Lang, [RegExp, string][]> = {
-    en: [
-      [/−∞|-∞/g, ' minus infinity '],
-      [/q·kᵀ/g, ' q dot k transpose '],
-      [/ᵀ/g, ' transpose '],
-      [/√/g, ' square root of '],
-      [/→/g, ' to '],
-      [/×/g, ' by '],
-      [/ @ /g, ' times '],
-    ],
-    zh: [
-      [/−∞|-∞/g, '负无穷'],
-      [/q·kᵀ/g, ' q 点乘 k 的转置 '],
-      [/ᵀ/g, ' 转置 '],
-      [/√/g, '根号'],
-      [/→/g, '到'],
-      [/×/g, '乘'],
-      [/ @ /g, ' 乘 '],
-    ],
-    ja: [
-      [/−∞|-∞/g, 'マイナス無限大'],
-      [/q·kᵀ/g, ' q と k 転置の内積 '],
-      [/ᵀ/g, ' 転置 '],
-      [/√/g, 'ルート'],
-      [/→/g, '、'],
-      [/×/g, 'かける'],
-      [/ @ /g, ' かける '],
-    ],
-  };
-  let s = text;
-  for (const [re, rep] of R[lang]) s = s.replace(re, rep);
-  return s
-    .replace(/<unk>/g, ' unk ')
-    .replace(/Ġ/g, '')
-    .replace(/[·|_]/g, ' ')
-    .replace(/[—–]/g, ', ')
-    .replace(/["'`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** Split into sentence-sized chunks: Chrome cuts off single utterances that run longer than ~15 s. */
-function chunks(text: string): string[] {
-  return text
-    .split(/(?<=[.!?。！？；;])\s*/)
-    .map((t) => t.trim())
-    .filter(Boolean);
 }
 
 export interface Speech {

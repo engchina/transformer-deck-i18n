@@ -61,6 +61,14 @@ export interface UiText {
   narrate: string;
   narrateHint: string;
   noVoice: string;
+  resetView: string;
+  progress: string;
+  ctaChallenge: string;
+  welcomeTitle: string;
+  welcome1: string;
+  welcome2: string;
+  welcome3: string;
+  start: string;
   allDone: string;
   scoreBreakdown: string;
   timePending: string;

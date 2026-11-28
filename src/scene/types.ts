@@ -13,4 +13,8 @@ export interface SceneSpec {
   arcs?: number[][];
   /** Values are probabilities (all ≥ 0). */
   positiveOnly?: boolean;
+  /** Names for the channel (z) axis, shown in the hover tooltip; defaults to c0, c1, … */
+  channelLabels?: string[];
+  /** Show hover values as percentages. */
+  percent?: boolean;
 }

@@ -51,8 +51,8 @@ export const labJa: Partial<LabText> = {
   cmpTitle: '上位 logits：GPU と CPU',
   stages: [
     { title: '実際のトークン', caption: '「{prompt}」は {n} トークン：{ids}。Qwen 自身のトークナイザーで、項目数は {vocab} です。' },
-    { title: '層ごとの残差ストリーム', caption: '第 {L}/{NL} 層の後、隠れ状態は {T} × {d}。値の典型的な大きさ（RMS）：{rms}。「層」スライダーで積み重ねの中を移動できます。' },
-    { title: 'アテンションヘッド', caption: '第 {L} 層、ヘッド {H}/{heads}。k/v ヘッド {kv} を他の {share} ヘッドと共有します。「{last}」は注意の {w} を「{top}」に置いています。' },
+    { title: '層ごとの残差ストリーム', caption: '第 {L} 層（全 {NL} 層）の後、隠れ状態は {T} × {d}。値の典型的な大きさ（RMS）：{rms}。「層」スライダーで積み重ねの中を移動できます。' },
+    { title: 'アテンションヘッド', caption: '第 {L} 層、ヘッド {H}（全 {heads} 個）。k/v ヘッド {kv} を他の {share} ヘッドと共有します。「{last}」は注意の {w} を「{top}」に置いています。' },
     { title: 'ストリームの伸び方', caption: '参照から第 {NL} 層まで、各トークンのベクトルの RMS。最大は「{maxTok}」で、第 {maxLayer} 層の後に {maxVal}。他のトークンは最終的に {lo} から {hi} の間です。' },
     { title: '行ごとの FFN', caption: '最後の行だけで FFN を回した結果とバッチ内の結果の最大差：第 1 層で {d0}、第 {NL} 層で {d24}。他のトークンは関わりません。' },
     { title: '次のトークン', caption: '「{prompt}」の次の 1 位は「{top}」、T = {T} で確率 {p}。{ref}' },

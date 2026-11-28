@@ -6,11 +6,19 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { SceneSpec } from './types';
 
-const SKY = new THREE.Color('#38bdf8');
-const ROSE = new THREE.Color('#fb7185');
-const AMBER = new THREE.Color('#fbbf24');
+const SKY = new THREE.Color('#78c3d7'); // stream / positive (deck rule hue)
+const ROSE = new THREE.Color('#ec807f'); // negative
+const AMBER = new THREE.Color('#f5a742'); // attention (deck --attn)
 const SX_BASE = 1.15; // spacing along positions (widens for deep grids so labels do not collide)
 const SZ_BASE = 0.9; // spacing along channels (shrinks for wide layers such as the 32-unit FFN hidden)
+
+export interface HoverInfo {
+  x: number; // px, relative to the host element
+  y: number;
+  label: string;
+  channel: string | null;
+  value: string;
+}
 
 interface Bar {
   mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
@@ -44,6 +52,12 @@ export class GridScene {
   private clock = new THREE.Clock();
   private resizeObs: ResizeObserver;
   private reduceMotion = false;
+  private spec: SceneSpec | null = null;
+  private raycaster = new THREE.Raycaster();
+  private pointer = new THREE.Vector2();
+  private hovered: THREE.Mesh | null = null;
+  /** Called with the bar under the pointer, or null. */
+  onHover: ((info: HoverInfo | null) => void) | null = null;
 
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -69,13 +83,13 @@ export class GridScene {
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(6, 14, 10);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.5);
+    const rim = new THREE.DirectionalLight(0x4fd6b0, 0.45);
     rim.position.set(-8, 4, -10);
     this.scene.add(rim);
 
     this.floor = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ color: 0x0b1628, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0x0c2130, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
     );
     this.floor.rotation.x = -Math.PI / 2;
     this.root.add(this.floor, this.barGroup, this.arcGroup, this.labelGroup);
@@ -87,6 +101,10 @@ export class GridScene {
       this.reduceMotion = false;
     }
 
+    const el = this.renderer.domElement;
+    el.addEventListener('pointermove', this.handlePointer);
+    el.addEventListener('pointerleave', this.handleLeave);
+
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(host);
     this.resize();
@@ -94,6 +112,8 @@ export class GridScene {
   }
 
   update(spec: SceneSpec): void {
+    this.spec = spec;
+    this.setHovered(null);
     const nPos = spec.rows.length;
     const nCh = spec.rows[0]?.length ?? 0;
     const relayout = spec.layout !== this.layout || nPos !== this.nPos || nCh !== this.nCh;
@@ -120,13 +140,13 @@ export class GridScene {
           m.needsUpdate = true;
         }
         m.opacity = lit ? 1 : 0.18;
-        m.emissiveIntensity = glow && lit ? 0.9 : 0.25;
+        m.emissiveIntensity = glow && lit ? 0.7 : 0.1;
         bar.mesh.userData.glow = !!(glow && lit);
       }
     }
     this.t = this.reduceMotion ? 1 : 0;
 
-    const key = spec.layout + '|' + spec.labels.join('|');
+    const key = spec.layout + '|' + this.narrow() + '|' + spec.labels.join('|');
     if (key !== this.labelsKey) {
       this.buildLabels(spec.labels);
       this.labelsKey = key;
@@ -139,8 +159,54 @@ export class GridScene {
     this.buildArcs(spec);
   }
 
+  /** Put the camera back where the layout started. */
+  resetView(): void {
+    if (this.layout) this.fitCamera();
+  }
+
+  private handlePointer = (e: PointerEvent): void => {
+    if (e.buttons) return this.setHovered(null); // dragging the camera
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hit = this.raycaster.intersectObjects(this.barGroup.children, false)[0];
+    const mesh = (hit?.object as THREE.Mesh | undefined) ?? null;
+    this.setHovered(mesh);
+    if (!mesh || !this.spec || !this.onHover) {
+      this.onHover?.(null);
+      return;
+    }
+    const idx = this.barGroup.children.indexOf(mesh);
+    const p = Math.floor(idx / this.nCh);
+    const c = idx % this.nCh;
+    const v = this.spec.rows[p]?.[c];
+    if (v === undefined) return this.onHover(null);
+    const pct = this.spec.percent ?? (this.spec.positiveOnly && Math.max(...this.spec.rows.flat()) <= 1);
+    this.onHover({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      label: this.spec.labels[p] ?? `#${p}`,
+      channel: this.nCh > 1 ? (this.spec.channelLabels?.[c] ?? `c${c}`) : null,
+      value: pct ? `${(v * 100).toFixed(v < 0.001 ? 4 : 1)}%` : v.toFixed(Math.abs(v) >= 100 ? 1 : 3),
+    });
+  };
+
+  private handleLeave = (): void => {
+    this.setHovered(null);
+    this.onHover?.(null);
+  };
+
+  private setHovered(mesh: THREE.Mesh | null): void {
+    if (this.hovered === mesh) return;
+    if (this.hovered) this.hovered.userData.hover = false;
+    this.hovered = mesh;
+    if (mesh) mesh.userData.hover = true;
+  }
+
   dispose(): void {
     cancelAnimationFrame(this.raf);
+    this.renderer.domElement.removeEventListener('pointermove', this.handlePointer);
+    this.renderer.domElement.removeEventListener('pointerleave', this.handleLeave);
     this.resizeObs.disconnect();
     this.controls.dispose();
     this.clearGroup(this.barGroup);
@@ -177,7 +243,7 @@ export class GridScene {
         const mat = new THREE.MeshStandardMaterial({
           color: SKY,
           emissive: SKY,
-          emissiveIntensity: 0.25,
+          emissiveIntensity: 0.1,
           roughness: 0.45,
           metalness: 0.1,
           transparent: false,
@@ -199,7 +265,7 @@ export class GridScene {
       (this.grid.material as THREE.Material).dispose();
     }
     const size = Math.max(w, d);
-    this.grid = new THREE.GridHelper(size, Math.round(size / this.sx), 0x1e3a5f, 0x0f2238);
+    this.grid = new THREE.GridHelper(size, Math.round(size / this.sx), 0x24505f, 0x123042);
     this.grid.position.y = 0.002;
     (this.grid.material as THREE.Material).transparent = true;
     (this.grid.material as THREE.Material).opacity = 0.35;
@@ -217,7 +283,7 @@ export class GridScene {
     const front = this.zOf(this.nCh - 1) + 0.9;
     // Many columns (vocabulary rows): keep text horizontal and stagger every other label
     // onto a second line, so each label gets two columns of room instead of being rotated.
-    const dense = this.nPos > 10;
+    const dense = this.nPos > 10 || (this.narrow() && this.nPos > 3);
     labels.forEach((text, p) => {
       const el = document.createElement('div');
       el.className = 'scene-label' + (dense ? (p % 2 ? ' scene-label-low' : ' scene-label-high') : '');
@@ -322,6 +388,11 @@ export class GridScene {
     this.controls.update();
   }
 
+  /** Narrow viewports (phones) need staggered labels even for a handful of columns. */
+  private narrow(): boolean {
+    return this.host.clientWidth < 560;
+  }
+
   private resize(): void {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
@@ -332,6 +403,18 @@ export class GridScene {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.layout) this.fitCamera();
+    if (this.spec) {
+      const key = this.spec.layout + '|' + this.narrow() + '|' + this.spec.labels.join('|');
+      if (key !== this.labelsKey) {
+        this.buildLabels(this.spec.labels);
+        this.labelsKey = key;
+        const glow = this.spec.glow && this.spec.glow.length ? new Set(this.spec.glow) : null;
+        this.labelEls.forEach((el, p) => {
+          el.classList.toggle('is-glow', !!glow && glow.has(p));
+          el.classList.toggle('is-dim', !!glow && !glow.has(p));
+        });
+      }
+    }
   }
 
   private loop = (): void => {
@@ -348,7 +431,11 @@ export class GridScene {
       const col = h >= 0 ? SKY : ROSE;
       bar.mesh.material.color.copy(col);
       bar.mesh.material.emissive.copy(col);
-      if (bar.mesh.userData.glow) bar.mesh.material.emissiveIntensity = 0.6 + 0.4 * pulse;
+      if (bar.mesh.userData.hover) {
+        bar.mesh.material.emissive.copy(AMBER);
+        bar.mesh.material.emissiveIntensity = 0.55;
+      } else if (bar.mesh.userData.glow) bar.mesh.material.emissiveIntensity = 0.45 + 0.35 * pulse;
+      else bar.mesh.material.emissiveIntensity = bar.mesh.material.opacity < 1 ? 0.05 : 0.1;
     }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
