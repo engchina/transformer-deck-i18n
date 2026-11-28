@@ -1,0 +1,32 @@
+{
+  "name": "transformer-deck-i18n",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "check": "esbuild scripts/check-missions.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/check.mjs --log-level=warning && node node_modules/.tmp/check.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.83.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "~0.176.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "~0.176.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@webgpu/types": "^0.1.74",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.6"
+  }
+}
