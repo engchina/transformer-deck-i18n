@@ -7,6 +7,7 @@ import { ja } from '../src/i18n/ja';
 import { zh } from '../src/i18n/zh';
 import type { Lang } from '../src/i18n/types';
 import { MISSIONS, buildBase, buildCtx } from '../src/missions/missions';
+import { chunks, speakable } from '../src/speech/speakable';
 
 const base = buildBase();
 let problems = 0;
@@ -45,6 +46,52 @@ for (const [lang, partial] of [['en', en], ['zh', zh], ['ja', ja]] as const) {
     console.log(`   Q: ${mt.question}  ✓ ${mt.options[m.answer]}`);
   });
 }
+
+// ---- read-aloud: everything the speaker buttons read must come out speakable ----
+const RISKY: [RegExp, string][] = [
+  [/\d(?:\.\d+)?e[+-]?\d/i, 'scientific notation'],
+  [/\//, 'slash'],
+  [/[×√∞≈ᵀ²¹⁰]/, 'symbol'],
+  [/Qwen/, '"Qwen" (should be said "Kun")'],
+];
+let speechIssues = 0;
+// Sentence splitting must keep decimals whole.
+for (const [txt, n] of [['31.6% and 2.1 and 0.0e+0', 1], ['It is 0.665. Next sentence.', 2], ['第 1 层。0.52。', 2]] as [string, number][]) {
+  const got = chunks(txt).length;
+  if (got !== n) {
+    speechIssues++;
+    console.error(`  ✗ chunks(${JSON.stringify(txt)}) gave ${got} parts, expected ${n}`);
+  }
+}
+for (const lang of ['en', 'zh', 'ja'] as const) {
+  const d = resolveDict(lang);
+  const texts: string[] = [];
+  MISSIONS.forEach((m, i) => {
+    const mt = d.missions[i];
+    const ctx = buildCtx(d.labels, 1, base);
+    texts.push(mt.title, ...mt.briefing, mt.question, ...mt.options, mt.explanation);
+    m.stages.forEach((st, si) => texts.push(fill(mt.stages[si], st(ctx).vars)));
+  });
+  texts.push(...d.lab.briefing, ...d.lab.stages.map((x) => x.caption));
+  for (const t of texts) {
+    const parts = chunks(speakable(t, lang));
+    for (const part of parts) {
+      for (const [re, why] of RISKY) {
+        if (re.test(part)) {
+          speechIssues++;
+          console.error(`  ✗ speech ${lang}: ${why}: ${part}`);
+        }
+      }
+      // Chinese numbers must be spelled out (digits may remain inside names like c2, L24, 0.5B).
+      if (lang === 'zh' && /(?<![A-Za-z\d.])\d+(?![A-Za-z\d]|\.\d)/.test(part.replace(/\{\w+\}/g, ''))) {
+        speechIssues++;
+        console.error(`  ✗ speech zh: digits left: ${part}`);
+      }
+    }
+  }
+}
+problems += speechIssues;
+console.log(speechIssues ? `${speechIssues} read-aloud issue(s)` : 'Read-aloud text OK in en / zh / ja');
 
 console.log(problems ? `\n${problems} problem(s)` : '\nAll missions OK in en / zh / ja');
 process.exit(problems ? 1 : 0);
