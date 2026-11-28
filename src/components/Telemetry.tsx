@@ -67,10 +67,10 @@ export function Telemetry({ d, tele, temperature, onTemperature }: Props) {
 }
 
 function cellColor(v: number, max: number, kind: HeatmapSpec['kind']): string {
-  if (!Number.isFinite(v)) return 'rgba(15,23,42,0.9)';
-  if (kind === 'prob') return `rgba(251,191,36,${(0.08 + 0.85 * Math.min(1, v)).toFixed(3)})`;
+  if (!Number.isFinite(v)) return 'rgba(7,21,31,0.9)';
+  if (kind === 'prob') return `rgba(245,167,66,${(0.08 + 0.85 * Math.min(1, v)).toFixed(3)})`;
   const a = 0.08 + 0.82 * Math.min(1, Math.abs(v) / (max || 1));
-  return v >= 0 ? `rgba(56,189,248,${a.toFixed(3)})` : `rgba(251,113,133,${a.toFixed(3)})`;
+  return v >= 0 ? `rgba(120,195,215,${a.toFixed(3)})` : `rgba(236,128,127,${a.toFixed(3)})`;
 }
 
 function Heatmap({ d, h }: { d: Dict; h: HeatmapSpec }) {

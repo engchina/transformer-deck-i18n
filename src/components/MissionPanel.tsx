@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { Dict, Lang } from '../i18n';
+import { fill } from '../i18n';
 import type { Speech } from '../speech/speech';
 import { SpeakButton } from './SpeakButton';
 import type { Progress } from '../game/progress';
@@ -14,9 +15,23 @@ interface Props {
 
 export function MissionPanel({ d, lang, speech, progress, onSelect }: Props) {
   const m = d.missions[progress.mission];
+  const solvedCount = progress.solved.filter(Boolean).length;
   return (
     <aside className="glass flex min-h-0 flex-col rounded-lg">
-      <div className="hud-label border-b border-sky-400/10 px-3 py-2">{d.ui.missions}</div>
+      <div className="border-b border-sky-400/10 px-3 py-2">
+        <div className="hud-label flex items-center justify-between">
+          <span>{d.ui.missions}</span>
+          <span className="num normal-case tracking-normal text-emerald-300">
+            {fill(d.ui.progress, { n: solvedCount, N: progress.solved.length })}
+          </span>
+        </div>
+        <div className="mt-1.5 h-1 overflow-hidden rounded bg-slate-800">
+          <div
+            className="h-full rounded bg-emerald-400 transition-[width] duration-500"
+            style={{ width: `${(solvedCount / progress.solved.length) * 100}%` }}
+          />
+        </div>
+      </div>
       <ol className="max-h-72 overflow-y-auto p-1.5 lg:max-h-none lg:flex-[0_1_auto]">
         {d.missions.map((mt, i) => {
           const active = i === progress.mission;

@@ -95,6 +95,8 @@ scripts/        check-missions.ts (npm run check)
 
 Stack: React 19, TypeScript, Vite 6, Tailwind 4, three 0.176, lucide-react.
 
+Colors follow the original deck's palette: ink `#07151F`, paper `#E8F1F3`, attention `#F5A742`, FFN `#4FD6B0`, and a blueprint grid background. They are defined once in `src/index.css`, by remapping Tailwind's color names onto that palette.
+
 ## License
 
 [MIT](LICENSE) © 2026 engchina. The explanations are an independent rewrite. They do not copy text from
